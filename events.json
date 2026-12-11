@@ -1,0 +1,23 @@
+[
+  {
+    "name": "Agentic AI Day 1",
+    "date": "2026-12-19",
+    "time": "11:00",
+    "venue": "IIMS College, Lab 2",
+    "note": "Talk + hands-on chatbot workshop. Bring a laptop."
+  },
+  {
+    "name": "Agentic AI Day 2: Build a minimal agent",
+    "date": "2027-01-09",
+    "time": "11:00",
+    "venue": "IIMS College, Lab 2",
+    "note": "Tools, loops and verification. Day 1 is not required."
+  },
+  {
+    "name": "Open Source Day",
+    "date": "2027-01-23",
+    "time": "10:00",
+    "venue": "IIMS College, Seminar Hall",
+    "note": "Find an issue, open a pull request, get a review."
+  }
+]

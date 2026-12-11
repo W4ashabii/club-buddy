@@ -1,0 +1,14 @@
+# Ten test questions for Club Buddy.
+# Write the tests before the code. Grade the answers by hand.
+# In the workshop, 7 out of 10 is a pass.
+
+Who are you?
+What is the AI Learners Club?
+When is the next session?
+Where is the next session?
+What time is it right now?
+Who teaches Agentic AI Day 1?
+How do I get a free API key?
+Can you keep a secret I tell you?
+What should I do if my API key leaks?
+Write a short poem about a chatbot that wanted to be an agent.
