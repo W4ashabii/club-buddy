@@ -55,6 +55,12 @@ TOOL_FUNCTIONS = {
 }
 
 
+def preview(value, limit=300):
+    """A short, readable view of a tool result for the terminal."""
+    text = json.dumps(value, ensure_ascii=False)
+    return text if len(text) <= limit else f"{text[:limit]} ..."
+
+
 def run_tool(name, arguments):
     """Look up a tool by name and call it. Never trust the model's arguments."""
     function = TOOL_FUNCTIONS.get(name)
@@ -103,7 +109,7 @@ class Agent(Chatbot):
                 arguments = json.loads(call.function.arguments or "{}")
                 result = run_tool(name, arguments)
                 print(f"[step {step}] tool:   {name}({json.dumps(arguments)})")
-                print(f"[step {step}] result: {json.dumps(result, ensure_ascii=False)[:300]}")
+                print(f"[step {step}] result: {preview(result)}")
                 messages.append(
                     {
                         "role": "tool",
@@ -120,7 +126,7 @@ class Agent(Chatbot):
         if any(word in text for word in ("event", "session", "schedule", "next meet")):
             print("[step 1] tool:   get_club_events({})")
             events = get_club_events()
-            print(f"[step 1] result: {json.dumps(events, ensure_ascii=False)[:300]}")
+            print(f"[step 1] result: {preview(events)}")
             next_event = events[0]
             return (
                 f"The next session is {next_event['name']} on {next_event['date']} "

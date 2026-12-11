@@ -21,6 +21,7 @@ Your job:
 You are a chatbot: you answer the message in front of you. If you are given
 tools, use them to check live facts instead of guessing."""
 
+
 def mock_notice():
     print("[mock mode] No API key: using canned answers. See README to connect a free API.\n")
 
