@@ -1,6 +1,9 @@
 # Club Buddy
 
 One tiny chatbot, two modes, built for **Agentic AI Day 1** at IIMS College.
+It runs on **free-tier APIs** (Gemini by default), with Groq, OpenRouter and
+local Ollama presets, and falls back to mock mode when there is no key. No paid
+OpenAI account is needed: `openai` is only the client library.
 
 > **chatbot = model + instructions + chat window**
 > **agent = chatbot + tools + a loop**
@@ -34,7 +37,10 @@ No installs needed for mock mode.
 
 ## Connect a free API
 
-1. Create a free key (Gemini is the default in this repo: <https://aistudio.google.com/apikey>).
+No paid OpenAI account is needed. `openai` is only the client library; you
+point it at a free provider with `PROVIDER`. Gemini is the default.
+
+1. Create a free key: <https://aistudio.google.com/apikey>.
 2. Copy the example environment file and paste the key:
 
    ```bash
@@ -42,6 +48,7 @@ No installs needed for mock mode.
    ```
 
    ```dotenv
+   PROVIDER=gemini
    API_KEY=your-key-here
    ```
 
@@ -56,20 +63,30 @@ No installs needed for mock mode.
 
 `.env` is already in `.gitignore`. Keep it there.
 
-### Other free or local providers
+### Free provider presets
 
-The code speaks the OpenAI-compatible API, so only `.env` changes:
+Switching provider is one line in `.env`; the base URL and a sensible model
+come from the preset:
 
-| Provider | `BASE_URL` | Example `MODEL` | Where to get a key |
-| --- | --- | --- | --- |
-| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai/` | `gemini-2.5-flash` | aistudio.google.com/apikey |
-| Groq | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` | console.groq.com |
-| OpenRouter | `https://openrouter.ai/api/v1` | a `:free` model from their list | openrouter.ai/keys |
-| Ollama (local) | `http://localhost:11434/v1` | `llama3.1` | any text, e.g. `ollama` |
+| `PROVIDER` | Example `MODEL` | Free key / setup |
+| --- | --- | --- |
+| `gemini` (default) | `gemini-2.5-flash` | aistudio.google.com/apikey |
+| `groq` | `llama-3.3-70b-versatile` | console.groq.com/keys |
+| `openrouter` | a `:free` model from their list | openrouter.ai/keys |
+| `ollama` | `llama3.1` | local, no key: install Ollama, then `ollama pull llama3.1` |
+
+```dotenv
+PROVIDER=groq
+API_KEY=gsk_...
+```
+
+`MODEL` and `BASE_URL` still work as overrides if a provider renames a model
+or you want a different endpoint.
 
 Free tiers change. Check the provider's current model list a week before the
 event, and confirm the model supports tool calling before using it for the
-agent demo.
+agent demo. If the room hits rate limits, the code retries twice with a short
+wait; after that, switch `PROVIDER` or set `MOCK=1`.
 
 ## The three commands
 
@@ -110,6 +127,9 @@ python compare.py "When is the next session?"
 The chatbot has no event data and says so. The agent calls `get_club_events`,
 reads the result, and answers. The only difference is a tool and a loop.
 
+Watch the agent's answer: it should use the tool's date and time, not add an
+end time that `events.json` never contained. Verification still matters.
+
 **3. Live facts**
 
 ```bash
@@ -130,7 +150,7 @@ tests you wrote first.
 ## How the code is split
 
 ```
-bot.py          the chatbot core: model + system prompt + history (no tools)
+bot.py          the chatbot core: free-provider config, prompt, history (no tools)
 chatbot.py      runs the chatbot in a terminal
 agent.py        imports Chatbot, adds TOOLS and the loop
 compare.py      runs chatbot and agent on the same question
@@ -138,7 +158,7 @@ run_tests.py    asks every question in tests.txt
 events.json     the club's events, read by the get_club_events tool
 tests.txt       the ten test questions, written before the code
 prompt.md       the brief to give your coding agent to rebuild this
-.env.example    copy to .env; the key lives there and never in git
+.env.example    copy to .env; pick a free PROVIDER and keep the key there
 ```
 
 `agent.py` really does import `Chatbot` from `bot.py`. There is no second copy
@@ -189,6 +209,7 @@ list, rules, and acceptance tests. The intended workflow is the workshop one:
 | `ModuleNotFoundError: openai` | `pip install -r requirements.txt` |
 | `401` or `invalid API key` | Check `.env`; no quotes or spaces around the key. |
 | `model not found` | Set `MODEL` to a model your provider currently offers. |
+| `[retry] provider busy` | Free-tier rate limit; wait, switch `PROVIDER`, or set `MOCK=1`. |
 | Agent never calls a tool | Pick a model that supports function calling. |
 | Agent loops forever | Lower `MAX_STEPS` in `.env`. |
 

@@ -30,7 +30,7 @@ events.json     club events, read by the get_club_events tool
 tests.txt       ten test questions, one per line, # for comments
 prompt.md       this brief
 README.md       setup, demo script, safety, troubleshooting
-.env.example    API_KEY, BASE_URL, MODEL, MAX_STEPS, MOCK
+.env.example    PROVIDER, API_KEY, MAX_STEPS, RETRIES, MOCK
 .gitignore      ignores .env, .venv and __pycache__
 requirements.txt  openai
 LICENSE         MIT
@@ -42,6 +42,12 @@ LICENSE         MIT
 - No web framework, no database, no build step, no async. Terminal only.
 - Read configuration from environment variables, with `.env` loaded manually
   (do not add python-dotenv). Real environment variables win over `.env`.
+- Support free-tier providers with a `PROVIDER` setting and presets: `gemini`
+  (default), `groq`, `openrouter`, and `ollama` (local, no key). A preset
+  supplies the base URL and a default model; explicit `BASE_URL` and `MODEL`
+  environment variables override them. Never require a paid provider.
+- Retry a chat request up to `RETRIES` times (default 2) with a short wait on
+  HTTP 429, 500, 502, 503 or 504, printing one line while waiting.
 - **Never hardcode an API key.** Commit `.env.example`, never `.env`.
 - Keep each file short and readable. Prefer clear names over clever code.
 - The agent must import `Chatbot` from `bot.py`. Do not duplicate the chat logic.

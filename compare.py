@@ -25,7 +25,7 @@ def main():
     chatbot = Chatbot()
     if chatbot.mock:
         print()
-        mock_notice()
+        mock_notice(chatbot.provider)
 
     print("\n[chatbot] no tools, one answer\n")
     print(chatbot.reply(question))

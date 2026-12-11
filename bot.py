@@ -6,10 +6,32 @@ That is the whole point of the demo.
 """
 
 import os
+import time
 from pathlib import Path
 
-DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
-DEFAULT_MODEL = "gemini-2.5-flash"
+PROVIDERS = {
+    "gemini": {
+        "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+        "model": "gemini-2.5-flash",
+        "key_url": "https://aistudio.google.com/apikey",
+    },
+    "groq": {
+        "base_url": "https://api.groq.com/openai/v1",
+        "model": "llama-3.3-70b-versatile",
+        "key_url": "https://console.groq.com/keys",
+    },
+    "openrouter": {
+        "base_url": "https://openrouter.ai/api/v1",
+        "model": "meta-llama/llama-3.3-70b-instruct:free",
+        "key_url": "https://openrouter.ai/keys",
+    },
+    "ollama": {
+        "base_url": "http://localhost:11434/v1",
+        "model": "llama3.1",
+        "key_url": "https://ollama.com/download",
+    },
+}
+DEFAULT_PROVIDER = "gemini"
 
 SYSTEM_PROMPT = """You are Club Buddy, the AI Learners Club helper at IIMS College.
 
@@ -22,8 +44,12 @@ You are a chatbot: you answer the message in front of you. If you are given
 tools, use them to check live facts instead of guessing."""
 
 
-def mock_notice():
-    print("[mock mode] No API key: using canned answers. See README to connect a free API.\n")
+def mock_notice(provider=DEFAULT_PROVIDER):
+    details = PROVIDERS.get(provider, {})
+    print(f"[mock mode] No API key for {provider}. Using canned answers.")
+    if details.get("key_url"):
+        print(f"           Free key: {details['key_url']}")
+    print()
 
 
 def load_env():
@@ -45,9 +71,17 @@ class Chatbot:
     def __init__(self, system_prompt=SYSTEM_PROMPT):
         load_env()
         self.system_prompt = system_prompt
-        self.model = os.getenv("MODEL", DEFAULT_MODEL).strip()
-        self.base_url = os.getenv("BASE_URL", DEFAULT_BASE_URL).strip()
+        self.provider = os.getenv("PROVIDER", DEFAULT_PROVIDER).strip().lower() or DEFAULT_PROVIDER
+        provider = PROVIDERS.get(self.provider)
+        if provider is None:
+            choices = ", ".join(PROVIDERS)
+            raise SystemExit(f"Unknown PROVIDER '{self.provider}'. Choose one of: {choices}")
+
+        self.model = os.getenv("MODEL", provider["model"]).strip()
+        self.base_url = os.getenv("BASE_URL", provider["base_url"]).strip()
         self.api_key = os.getenv("API_KEY", "").strip()
+        if self.provider == "ollama" and not self.api_key:
+            self.api_key = "ollama"
         self.mock = os.getenv("MOCK", "").lower() in {"1", "true", "yes", "on"} or not self.api_key
         self.history = []
         self._client = None
@@ -63,6 +97,21 @@ class Chatbot:
                 ) from exc
             self._client = OpenAI(api_key=self.api_key, base_url=self.base_url)
         return self._client
+
+    def _create(self, **kwargs):
+        """Call the provider, retrying briefly when it is rate-limited."""
+        retries = int(os.getenv("RETRIES", "2"))
+        for attempt in range(retries + 1):
+            try:
+                return self.client.chat.completions.create(**kwargs)
+            except Exception as exc:
+                status = getattr(exc, "status_code", None)
+                retryable = status in {429, 500, 502, 503, 504}
+                if attempt == retries or not retryable:
+                    raise
+                wait = 2 ** (attempt + 1)
+                print(f"[retry] provider busy ({status}); waiting {wait}s...")
+                time.sleep(wait)
 
     def reply(self, message):
         """Send one message, keep the history, return the answer."""
@@ -80,7 +129,7 @@ class Chatbot:
             messages.append({"role": "system", "content": self.system_prompt})
         messages.extend(self.history)
 
-        response = self.client.chat.completions.create(
+        response = self._create(
             model=self.model,
             messages=messages,
         )
@@ -144,7 +193,7 @@ def run_cli(bot, title):
     """A tiny terminal chat window, shared by the chatbot and the agent."""
     print(f"\n{title}")
     if bot.mock:
-        mock_notice()
+        mock_notice(bot.provider)
     print("Type 'exit' to quit.\n")
 
     while True:

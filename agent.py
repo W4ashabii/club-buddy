@@ -6,6 +6,7 @@ An agent is a chatbot that can act, look at the result, and decide the
 next step. The only additions here are TOOLS and the loop in _agent_reply.
 """
 
+import inspect
 import json
 import os
 from datetime import datetime
@@ -61,13 +62,25 @@ def preview(value, limit=300):
     return text if len(text) <= limit else f"{text[:limit]} ..."
 
 
+def parse_arguments(raw):
+    """Tool arguments should be a JSON object. Weak models sometimes send junk."""
+    try:
+        arguments = json.loads(raw or "{}")
+    except json.JSONDecodeError:
+        return {}
+    return arguments if isinstance(arguments, dict) else {}
+
+
 def run_tool(name, arguments):
-    """Look up a tool by name and call it. Never trust the model's arguments."""
+    """Look up a tool and call it with only the arguments it accepts."""
     function = TOOL_FUNCTIONS.get(name)
     if function is None:
         return {"error": f"unknown tool: {name}"}
+
+    accepted = inspect.signature(function).parameters
+    kwargs = {key: value for key, value in arguments.items() if key in accepted}
     try:
-        return function(**arguments)
+        return function(**kwargs)
     except (TypeError, ValueError, OSError) as exc:
         return {"error": str(exc)}
 
@@ -86,7 +99,7 @@ class Agent(Chatbot):
         messages.extend(self.history)
 
         for step in range(1, max_steps + 1):
-            response = self.client.chat.completions.create(
+            response = self._create(
                 model=self.model,
                 messages=messages,
                 tools=TOOLS,
@@ -106,7 +119,7 @@ class Agent(Chatbot):
             )
             for call in choice.tool_calls:
                 name = call.function.name
-                arguments = json.loads(call.function.arguments or "{}")
+                arguments = parse_arguments(call.function.arguments)
                 result = run_tool(name, arguments)
                 print(f"[step {step}] tool:   {name}({json.dumps(arguments)})")
                 print(f"[step {step}] result: {preview(result)}")

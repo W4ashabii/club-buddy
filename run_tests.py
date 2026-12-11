@@ -29,7 +29,7 @@ def main():
 
     print(f"Testing the {target} with {len(questions)} questions.\n")
     if bot.mock:
-        mock_notice()
+        mock_notice(bot.provider)
     for number, question in enumerate(questions, start=1):
         print(f"Q{number}. {question}")
         print(f"A{number}. {bot.reply(question)}\n")
