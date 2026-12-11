@@ -70,7 +70,7 @@ come from the preset:
 
 | `PROVIDER` | Example `MODEL` | Free key / setup |
 | --- | --- | --- |
-| `gemini` (default) | `gemini-2.5-flash` | aistudio.google.com/apikey |
+| `gemini` (default) | `gemini-flash-lite-latest` | aistudio.google.com/apikey |
 | `groq` | `llama-3.3-70b-versatile` | console.groq.com/keys |
 | `openrouter` | a `:free` model from their list | openrouter.ai/keys |
 | `ollama` | `llama3.1` | local, no key: install Ollama, then `ollama pull llama3.1` |
@@ -210,7 +210,7 @@ list, rules, and acceptance tests. The intended workflow is the workshop one:
 | `401` or `invalid API key` | Check `.env`; no quotes or spaces around the key. |
 | `model not found` | Set `MODEL` to a model your provider currently offers. |
 | `[retry] provider busy` | Free-tier rate limit; wait, switch `PROVIDER`, or set `MOCK=1`. |
-| Agent never calls a tool | Pick a model that supports function calling. |
+| Agent never calls a tool | Pick a model that supports function calling (Gemini presets do). |
 | Agent loops forever | Lower `MAX_STEPS` in `.env`. |
 
 ## License

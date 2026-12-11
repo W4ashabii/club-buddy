@@ -12,7 +12,7 @@ from pathlib import Path
 PROVIDERS = {
     "gemini": {
         "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
-        "model": "gemini-2.5-flash",
+        "model": "gemini-flash-lite-latest",
         "key_url": "https://aistudio.google.com/apikey",
     },
     "groq": {
